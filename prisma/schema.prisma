@@ -1,3 +1,4 @@
+// prisma/schema.prisma
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,7 +8,133 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
+enum ReleaseStatus {
+  DRAFT
+  STEP_1_COMPLETED
+  STEP_2_COMPLETED
+  STEP_3_COMPLETED
+  STEP_4_COMPLETED
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum ReleaseType {
+  SINGLE
+  ALBUM
+  EP
+  MIxtape
+  COMPILATION
+  LIVE
+  REMIX
+  SOUNDTRACK
+}
+
+model Release {
+  id            String        @id @default(cuid())
+  // Step 1 Fields
+  artistName    String
+  artistEmail   String
+  artistPhone   String?
+  stageName     String?
+  origin        String?
+  releaseDate   DateTime
+  preOrderDate  DateTime?
+  labelName     String?
+  albumArtistName String?
+  releaseTitle  String
+  typeOfRelease ReleaseType
+  artworkFileId String?
+  audioLink     String?
+  genre         String?
+  tiktokClipFileId String?
+  
+  // Step 2 Fields (Legal Information)
+  copyrightOwner String?
+  copyrightYear  Int?
+  isrcCode       String?
+  upcCode        String?
+  legalRepresentative String?
+  
+  // Step 3 Fields (Additional Details)
+  isExplicit     Boolean?     @default(false)
+  language       String?
+  territory      String?
+  releaseVersion String?
+  
+  // Common Fields
+  userId        String
+  status        ReleaseStatus
+  currentStep   Int           @default(1)
+  submittedAt   DateTime?
+  
+  // Relations
+  songs         Song[]
+  
+  // Timestamps
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("releases")
+}
+
+model Song {
+  id                   String        @id @default(cuid())
+  songTitle            String
+  iswcCode             String?
+  songReleaseDate      DateTime?
+  recordingArtists     String?
+  recordLabel          String?
+  recordLabelAttorney  String?
+  
+  // Relations
+  releaseId            String
+  release              Release       @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  contributors         Contributor[]
+  
+  // Timestamps
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@map("songs")
+}
+
+model Contributor {
+  id           String   @id @default(cuid())
+  fullName     String
+  contribution String?
+  email        String
+  phone        String?
+  address      String?
+  publisher    String?
+  affiliation  String?
+  ipiCaeNumber String?
+  percentage   Float
+  
+  // Relations
+  songId       String
+  song         Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("contributors")
+}
+
+model File {
+  id           String   @id @default(cuid())
+  originalName String   // Original file name
+  mimeType     String   // MIME type
+  size         Int      // File size in bytes
+  filename     String   @unique // Generated filename by Multer
+  path         String   // File path on server
+  url          String   // Public URL for accessing
+  uploadedBy   String?  // User ID who uploaded the file
+  
+  // Timestamps
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("files")
 }
